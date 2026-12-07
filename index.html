@@ -5,11 +5,9 @@
   <meta charset="UTF-8">
   <meta name="viewport"
         content="width=device-width, initial-scale=1.0">
-
   <title>Бәйтерек AR</title>
 
   <script src="https://aframe.io/releases/1.5.0/aframe.min.js"></script>
-
   <script src="https://cdn.jsdelivr.net/npm/mind-ar@1.2.5/dist/mindar-image-aframe.prod.js"></script>
 
   <style>
@@ -19,51 +17,66 @@
       font-family: Arial, sans-serif;
     }
 
-    .header {
+    h2 {
       position: fixed;
-      top: 20px;
-      left: 5%;
-      width: 90%;
+      top: 10px;
+      width: 100%;
       text-align: center;
       color: white;
-      z-index: 1000;
-    }
-
-    .header h2 {
-      margin: 0;
       text-shadow: 0 2px 8px black;
+      z-index: 1000;
     }
 
     #status {
       position: fixed;
-      bottom: 30px;
+      bottom: 25px;
       left: 5%;
       width: 90%;
       padding: 15px 0;
-      background: rgba(0, 0, 0, 0.75);
+      background: rgba(0,0,0,0.8);
       color: white;
       text-align: center;
-      border-radius: 15px;
+      border-radius: 12px;
       z-index: 1000;
     }
   </style>
 
   <script>
-    AFRAME.registerComponent("fit-model", {
+    AFRAME.registerComponent("normalize-model", {
       init: function () {
         this.el.addEventListener("model-loaded", () => {
+          const T = AFRAME.THREE;
           const mesh = this.el.getObject3D("mesh");
-          const box = new THREE.Box3().setFromObject(mesh);
-          const size = box.getSize(new THREE.Vector3());
-          const center = box.getCenter(new THREE.Vector3());
 
-          const scale = 0.9 / Math.max(size.x, size.y, size.z);
+          mesh.updateMatrixWorld(true);
 
-          mesh.position.x -= center.x;
-          mesh.position.y -= box.min.y;
-          mesh.position.z -= center.z;
+          const box = new T.Box3().setFromObject(mesh);
+          const size = box.getSize(new T.Vector3());
+          const center = box.getCenter(new T.Vector3());
 
-          this.el.object3D.scale.setScalar(scale);
+          const maxSize = Math.max(size.x, size.y, size.z);
+
+          const group = new T.Group();
+
+          group.add(mesh.clone(true));
+
+          group.children[0].position.sub(
+            new T.Vector3(center.x, box.min.y, center.z)
+          );
+
+          group.scale.setScalar(1.2 / maxSize);
+
+          this.el.setObject3D("mesh", group);
+
+          window.modelReady = true;
+
+          document.getElementById("status").textContent =
+            "3D модель жүктелді. Суретке бағыттаңыз.";
+        });
+
+        this.el.addEventListener("model-error", () => {
+          document.getElementById("status").textContent =
+            "Қате: 3D модель жүктелмеді!";
         });
       }
     });
@@ -72,37 +85,24 @@
 
 <body>
 
-  <div class="header">
-    <h2>БӘЙТЕРЕК | AR</h2>
-  </div>
+  <h2>БӘЙТЕРЕК | AR</h2>
 
-  <div id="status">
-    Камераны Бәйтерек суретіне бағыттаңыз
-  </div>
+  <div id="status">Жүйе жүктелуде...</div>
 
   <a-scene
     mindar-image="imageTargetSrc: ./assets/targets.mind;"
+    renderer="colorManagement: true;"
     color-space="sRGB"
-    renderer="colorManagement: true; physicallyCorrectLights: true;"
     vr-mode-ui="enabled: false"
     device-orientation-permission-ui="enabled: false">
 
-    <a-assets>
-      <a-asset-item
-        id="baiterekModel"
-        src="./assets/baiterek.glb">
-      </a-asset-item>
-    </a-assets>
-
-    <a-light
-      type="ambient"
-      intensity="1.5">
+    <a-light type="ambient"
+             intensity="2">
     </a-light>
 
-    <a-light
-      type="directional"
-      intensity="2"
-      position="3 5 4">
+    <a-light type="directional"
+             position="2 5 4"
+             intensity="2">
     </a-light>
 
     <a-camera
@@ -114,29 +114,36 @@
       id="target"
       mindar-image-target="targetIndex: 0">
 
-      <a-gltf-model
-        src="#baiterekModel"
-        position="0 0 0"
-        rotation="90 0 0"
-        fit-model>
-      </a-gltf-model>
+      <a-entity rotation="90 0 0"
+                position="0 0 0.05">
+
+        <a-entity
+          id="model"
+          gltf-model="url(./assets/baiterek.glb)"
+          normalize-model>
+        </a-entity>
+
+      </a-entity>
 
     </a-entity>
 
   </a-scene>
 
   <script>
-    const target = document.querySelector("#target");
-    const status = document.querySelector("#status");
+    const target = document.getElementById("target");
+    const status = document.getElementById("status");
 
     target.addEventListener("targetFound", () => {
-      status.textContent = "Бәйтерек анықталды!";
-      status.style.background = "rgba(0, 120, 60, 0.85)";
+      status.textContent = window.modelReady
+        ? "Бәйтерек анықталды! 3D модель дайын."
+        : "Сурет танылды, модель жүктелуде...";
+      status.style.background = "rgba(0,120,60,0.85)";
     });
 
     target.addEventListener("targetLost", () => {
-      status.textContent = "Камераны Бәйтерек суретіне бағыттаңыз";
-      status.style.background = "rgba(0, 0, 0, 0.75)";
+      status.textContent =
+        "Камераны Бәйтерек суретіне бағыттаңыз";
+      status.style.background = "rgba(0,0,0,0.8)";
     });
   </script>
 
