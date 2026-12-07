@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="kk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Бәйтерек AR</title>
+<script src="https://aframe.io/releases/1.5.0/aframe.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/mind-ar@1.2.5/dist/mindar-image-aframe.prod.js"></script>
+<style>
+body{margin:0;overflow:hidden;font-family:Arial,sans-serif} #ui{position:fixed;inset:0;z-index:10000;pointer-events:none;color:white;text-align:center} h2{margin:20px;text-shadow:0 2px 6px #000}.bottom{position:absolute;bottom:22px;left:5%;width:90%} #status,button{background:#172620e8;color:white;border:0;border-radius:12px;padding:12px;font-size:16px}button{pointer-events:auto;margin:4px;cursor:pointer} #status{margin-bottom:8px}
+</style>
+</head>
+<body>
+<div id="ui"><h2>БӘЙТЕРЕК | AR</h2><div class="bottom"><div id="status">Жүйе жүктелуде...</div><button id="mode">Режим: монитор</button><button id="debug">Тест кубы</button></div></div>
+<a-scene mindar-image="imageTargetSrc: ./assets/targets.mind;" color-space="sRGB" renderer="colorManagement: true;" vr-mode-ui="enabled: false" xr-mode-ui="enabled: false" device-orientation-permission-ui="enabled: false">
+<a-light type="ambient" intensity="2"></a-light>
+<a-light type="directional" intensity="2" position="1 3 4"></a-light>
+<a-camera position="0 0 0" look-controls="enabled: false"></a-camera>
+<a-entity id="target" mindar-image-target="targetIndex: 0">
+  <a-entity id="pivot" position="0 -0.15 0.08" rotation="0 0 0">
+    <a-gltf-model id="model" src="url(./assets/baiterek.glb)" scale="0.30 0.30 0.30"></a-gltf-model>
+  </a-entity>
+  <a-box id="cube" visible="false" position="0 0 0.2" width="0.18" height="0.18" depth="0.18" material="color: #00ff66; shader: flat"></a-box>
+</a-entity>
+</a-scene>
+<script>
+const scene=document.querySelector('a-scene'), target=document.querySelector('#target'), model=document.querySelector('#model'), status=document.querySelector('#status'), pivot=document.querySelector('#pivot'), cube=document.querySelector('#cube');
+let found=false, ready=false, failed=false, camera=false, table=false, test=false;
+function show(){status.textContent=failed?'Қате: GLB моделі жүктелмеді':found?(ready?'Бәйтерек анықталды! Модель жүктелді.':'Сурет танылды. Модель жүктелуде...'):camera?'Камераны Бәйтерек суретіне бағыттаңыз':'Жүйе жүктелуде...';status.style.background=found&&ready&&!failed?'#08743ce8':'#172620e8';}
+model.addEventListener('model-loaded',()=>{ready=true;show()});
+model.addEventListener('model-error',()=>{failed=true;show()});
+scene.addEventListener('arReady',()=>{camera=true;show()});
+scene.addEventListener('arError',()=>{status.textContent='AR іске қосылмады. Камераны тексеріңіз.'});
+target.addEventListener('targetFound',()=>{found=true;show()});
+target.addEventListener('targetLost',()=>{found=false;show()});
+document.querySelector('#mode').addEventListener('click',e=>{table=!table;pivot.setAttribute('rotation',table?'90 0 0':'0 0 0');pivot.setAttribute('position',table?'0 0 0.03':'0 -0.15 0.08');e.currentTarget.textContent=table?'Режим: үстел':'Режим: монитор'});
+document.querySelector('#debug').addEventListener('click',e=>{test=!test;cube.setAttribute('visible',test);e.currentTarget.textContent=test?'Кубты жасыру':'Тест кубы'});
+</script>
+</body>
+</html>
